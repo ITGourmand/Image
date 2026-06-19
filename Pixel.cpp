@@ -197,7 +197,20 @@ namespace gd {
     }
 
     Pixel PixelLerp(const gd::Pixel& p1, const gd::Pixel& p2, float t) {
-        return (p1 * (1.0f - t)) + (p2 * t);
+        const float clampedT = std::clamp(t, 0.0f, 1.0f);
+
+        uint8_t r = 0;
+        uint8_t g = 0;
+        uint8_t b = 0;
+
+        mixbox_lerp(p1.r, p1.g, p1.b,
+                    p2.r, p2.g, p2.b,
+                    clampedT, 
+                    &r, &g, &b);
+
+        uint8_t a = static_cast<uint8_t>(p1.a * (1.0f - clampedT) + p2.a * clampedT);
+
+        return Pixel(r, g, b, a);
     }
 
     const Pixel GREY(192, 192, 192), DARK_GREY(128, 128, 128), VERY_DARK_GREY(64, 64, 64);

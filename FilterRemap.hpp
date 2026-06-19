@@ -26,7 +26,7 @@ namespace gd {
 
 namespace gd {
     namespace Filters {
-        Filter CreatePaletteRemap(const ColorMapping& rules, float const maxHUE = 360.0f);
-        Filter CreateLabelRemap(const PaletteLabel& source, const PaletteLabel& target, float maxHUE = 360.0f);
+        Filter PaletteRemap(const ColorMapping& rules, float const maxHUE = 360.0f);
+        Filter LabelRemap(const PaletteLabel& source, const PaletteLabel& target, float maxHUE = 360.0f);
     }
 }

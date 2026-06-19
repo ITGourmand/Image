@@ -173,10 +173,6 @@ namespace gd {
         *this = transformer.rule(*this);
     }
 
-    void Image::ApplyTransformer(const Transformer& transformer) {
-        *this = transformer.rule(*this);
-    }
-
     Image Image::GetTransformed(const Transformer& transformer) const {
         return transformer.rule(*this);
     }

@@ -8,6 +8,12 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include "mixbox.h"
+
+#if defined(__GNUC__) || defined(__clang__)
+    #pragma GCC diagnostic push
+    #pragma GCC diagnostic ignored "-Wpedantic"
+#endif
 
 namespace gd {
 
@@ -98,3 +104,6 @@ namespace std {
         }
     };
 } // namespace std
+#if defined(__GNUC__) || defined(__clang__)
+    #pragma GCC diagnostic pop
+#endif

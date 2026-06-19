@@ -19,7 +19,8 @@ namespace gd {
         extern const Filter Grayscale;
         extern const Filter Negative;
         
-        Filter CreateHueShift(float shift);
-        Filter CreateLuminosityShift(float shift);
+        Filter HueShift(float shift);
+        Filter LuminosityShift(float shift);
+        Filter MergeColor(const Pixel& blendColor, float factor = 0.5f);
     }
 }

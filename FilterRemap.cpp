@@ -6,7 +6,7 @@
 namespace gd {
     namespace Filters {
 
-        Filter CreatePaletteRemap(const ColorMapping& rules, float const maxHUE) {
+        Filter PaletteRemap(const ColorMapping& rules, float const maxHUE) {
             struct PaletteEntry {
                 Pixel from;
                 Pixel to;
@@ -20,47 +20,59 @@ namespace gd {
                 fastRules.push_back({f, t, f.toHSL(), t.toHSL()});
             }
 
-            return Filter("Palette Remap", [fastRules, maxHUE](const Pixel& pixel) -> Pixel {
-                if (pixel.a == 0 || fastRules.empty()) return pixel;
+            return Filter("Palette Remap", [fastRules, maxHUE](Pixel* pixels, size_t count) {
+                if (fastRules.empty()) return;
 
-                uint32_t bestProximity = std::numeric_limits<uint32_t>::max();
-                const PaletteEntry* best = nullptr;
-
-                for (const auto& entry : fastRules) {
-                    int dr = pixel.r - entry.from.r;
-                    int dg = pixel.g - entry.from.g;
-                    int db = pixel.b - entry.from.b;
-                    uint32_t proximity = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+                for (size_t i = 0; i < count; ++i) {
+                    Pixel& pixel = pixels[i];
                     
-                    if (proximity == 0) return entry.to; 
-                    if (proximity < bestProximity) {
-                        bestProximity = proximity;
-                        best = &entry;
+                    if (pixel.a == 0) continue;
+
+                    uint32_t bestProximity = std::numeric_limits<uint32_t>::max();
+                    const PaletteEntry* best = nullptr;
+
+                    for (const auto& entry : fastRules) {
+                        int dr = pixel.r - entry.from.r;
+                        int dg = pixel.g - entry.from.g;
+                        int db = pixel.b - entry.from.b;
+                        uint32_t proximity = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+                        
+                        if (proximity == 0) {
+                            pixel = entry.to; 
+                            best = nullptr;
+                            break;
+                        } 
+                        if (proximity < bestProximity) {
+                            bestProximity = proximity;
+                            best = &entry;
+                        }
+                    }
+
+                    if (best) {
+                        HSL currentHSL = pixel.toHSL();
+                        float hueDiff = currentHSL.h - best->fromHSL.h;
+                        hueDiff = std::fmod(hueDiff + 540.0f, 360.0f) - 180.0f;
+                        
+                        if (std::abs(hueDiff) > maxHUE) {
+                            continue;
+                        }
+                        
+                        float h = best->toHSL.h + hueDiff;
+                        h = std::fmod(h, 360.0f);
+                        if (h < 0) h += 360.0f;
+
+                        HSL finalHSL;
+                        finalHSL.h = h;
+                        finalHSL.s = std::clamp(best->toHSL.s + (currentHSL.s - best->fromHSL.s), 0.0f, 1.0f);
+                        finalHSL.l = std::clamp(best->toHSL.l + (currentHSL.l - best->fromHSL.l), 0.0f, 1.0f);
+
+                        pixel = Pixel(finalHSL, pixel.a);
                     }
                 }
-
-                HSL currentHSL = pixel.toHSL();
-                float hueDiff = currentHSL.h - best->fromHSL.h;
-                hueDiff = std::fmod(hueDiff + 540.0f, 360.0f) - 180.0f;
-                
-                if (std::abs(hueDiff) > maxHUE) {
-                    return pixel;
-                }
-                
-                float h = best->toHSL.h + hueDiff;
-                h = std::fmod(h, 360.0f);
-                if (h < 0) h += 360.0f;
-
-                HSL finalHSL;
-                finalHSL.h = h;
-                finalHSL.s = std::clamp(best->toHSL.s + (currentHSL.s - best->fromHSL.s), 0.0f, 1.0f);
-                finalHSL.l = std::clamp(best->toHSL.l + (currentHSL.l - best->fromHSL.l), 0.0f, 1.0f);
-
-                return Pixel(finalHSL, pixel.a);
             });
         }
 
-        Filter CreateLabelRemap(const PaletteLabel& source, const PaletteLabel& target, float maxHUE) {
+        Filter LabelRemap(const PaletteLabel& source, const PaletteLabel& target, float maxHUE) {
             ColorMapping mapping;
 
             size_t rampCount = std::min(source.ramps.size(), target.ramps.size());
@@ -78,7 +90,7 @@ namespace gd {
                 mapping[color] = color;
             }
 
-            return CreatePaletteRemap(mapping, maxHUE);
+            return PaletteRemap(mapping, maxHUE);
         }
     }
 }
