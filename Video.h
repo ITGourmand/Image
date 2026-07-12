@@ -91,12 +91,12 @@ namespace detail {
         freq.reserve(256);
 
         bool hasTransparent = false;
-        for (uint32_t y = 0; y < img.GetHeight(); ++y) {
-            for (uint32_t x = 0; x < img.GetWidth(); ++x) {
-                const Pixel& p = img.GetPixel(x, y);
-                if (p.a < 128) hasTransparent = true;
-                freq[p.n]++;
-            }
+        const Pixel* pixels = img.GetData();
+        size_t pixelCount = img.GetWidth() * img.GetHeight();
+        for (size_t i = 0; i < pixelCount; ++i) {
+            const Pixel& p = pixels[i];
+            if (p.a < 128) hasTransparent = true;
+            freq[p.n]++;
         }
 
         // Trier par fréquence décroissante
@@ -163,22 +163,22 @@ namespace detail {
     inline std::vector<uint8_t> quantizeImage(const Image& img,
                                                const GifPalette& palette) {
         std::vector<uint8_t> indices;
-        indices.reserve(img.GetWidth() * img.GetHeight());
+        size_t pixelCount = img.GetWidth() * img.GetHeight();
+        indices.reserve(pixelCount);
 
         std::unordered_map<uint32_t, uint8_t> cache;
         cache.reserve(256);
 
-        for (uint32_t y = 0; y < img.GetHeight(); ++y) {
-            for (uint32_t x = 0; x < img.GetWidth(); ++x) {
-                const Pixel& p = img.GetPixel(x, y);
-                auto it = cache.find(p.n);
-                if (it != cache.end()) {
-                    indices.push_back(it->second);
-                } else {
-                    uint8_t idx = nearestColor(p, palette);
-                    cache[p.n] = idx;
-                    indices.push_back(idx);
-                }
+        const Pixel* pixels = img.GetData();
+        for (size_t i = 0; i < pixelCount; ++i) {
+            const Pixel& p = pixels[i];
+            auto it = cache.find(p.n);
+            if (it != cache.end()) {
+                indices.push_back(it->second);
+            } else {
+                uint8_t idx = nearestColor(p, palette);
+                cache[p.n] = idx;
+                indices.push_back(idx);
             }
         }
         return indices;

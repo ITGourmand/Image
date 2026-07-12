@@ -12,6 +12,7 @@ emcc \
   "$ROOT_DIR/Image.cpp" \
   "$ROOT_DIR/PaletteIO.cpp" \
   "$ROOT_DIR/Transformer.cpp" \
+  "$ROOT_DIR/Utils.cpp" \
   "$ROOT_DIR/mixbox.cpp" \
   -I"$ROOT_DIR" \
   -I"$ROOT_DIR/stb" \

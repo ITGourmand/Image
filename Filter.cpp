@@ -1,14 +1,12 @@
-// --- Filter.cpp ---
 #include "Filter.hpp"
 #include <cmath>
 #include <algorithm>
 
 namespace gd {
+
     Filter::Filter(std::string name, std::function<void(Pixel* pixels, size_t count)> r) 
         : name(std::move(name)), rule(std::move(r)) {}
-}
 
-namespace gd {
     namespace Filters {
     
         const Filter Grayscale("Noir et Blanc", [](Pixel* pixels, size_t count) {

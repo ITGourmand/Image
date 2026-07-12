@@ -73,11 +73,9 @@ namespace gd {
             return a.hsl.s < b.hsl.s; 
         });
 
-        std::vector<std::pair<Pixel, Pixel>> ordered;
-        ordered.reserve(stage.size());
-        for (const auto& item : stage) {
-            ordered.push_back(item.kv);
-        }
+        std::vector<std::pair<Pixel, Pixel>> ordered(stage.size());
+        std::transform(stage.begin(), stage.end(), ordered.begin(),
+            [](const SortEntry& entry) { return entry.kv; });
         return ordered;
     }
 }

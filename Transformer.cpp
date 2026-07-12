@@ -5,7 +5,7 @@
 namespace gd {
 
     Transformer::Transformer(std::string name, std::function<Image(const Image&)> r)
-        : name(name), rule(r) {}
+        : name(std::move(name)), rule(std::move(r)) {}
 
     namespace Transformers {
 
@@ -15,7 +15,7 @@ namespace gd {
             Image result(w, h);
             for (uint32_t y = 0; y < h; ++y) {
                 for (uint32_t x = 0; x < w; ++x) {
-                    result.SetPixel(w - 1 - x, y, img.GetPixel(x, y));
+                    result(w - 1 - x, y) = img(x, y);
                 }
             }
             return result;
@@ -27,7 +27,7 @@ namespace gd {
             Image result(w, h);
             for (uint32_t y = 0; y < h; ++y) {
                 for (uint32_t x = 0; x < w; ++x) {
-                    result.SetPixel(x, h - 1 - y, img.GetPixel(x, y));
+                    result(x, h - 1 - y) = img(x, y);
                 }
             }
             return result;
@@ -39,7 +39,7 @@ namespace gd {
             Image result(h, w);
             for (uint32_t y = 0; y < h; ++y) {
                 for (uint32_t x = 0; x < w; ++x) {
-                    result.SetPixel(h - 1 - y, x, img.GetPixel(x, y));
+                    result(h - 1 - y, x) = img(x, y);
                 }
             }
             return result;
@@ -54,7 +54,7 @@ namespace gd {
                 Image result(actualW, actualH);
                 for (uint32_t y = 0; y < actualH; ++y) {
                     for (uint32_t x = 0; x < actualW; ++x) {
-                        result.SetPixel(x, y, img.GetPixel(startX + x, startY + y));
+                        result(x, y) = img(startX + x, startY + y);
                     }
                 }
                 return result;
@@ -94,7 +94,7 @@ namespace gd {
                 auto drawBase = [&]() {
                     for (uint32_t y = 0; y < h1; ++y) {
                         for (uint32_t x = 0; x < w1; ++x) {
-                            result.SetPixel(x1 + x, y1 + y, baseImg.GetPixel(x, y));
+                            result(x1 + x, y1 + y) = baseImg(x, y);
                         }
                     }
                 };
@@ -102,7 +102,7 @@ namespace gd {
                 auto drawOther = [&]() {
                     for (uint32_t y = 0; y < h2; ++y) {
                         for (uint32_t x = 0; x < w2; ++x) {
-                            result.SetPixel(x2 + x, y2 + y, otherImage.GetPixel(x, y));
+                            result(x2 + x, y2 + y) = otherImage(x, y);
                         }
                     }
                 };
@@ -134,10 +134,7 @@ namespace gd {
                 Image result = baseImg;
                 for (uint32_t y = 0; y < intersectH; ++y) {
                     for (uint32_t x = 0; x < intersectW; ++x) {
-                        Pixel p1 = baseImg.GetPixel(x, y);
-                        Pixel p2 = otherImage.GetPixel(x, y);
-        
-                        result.SetPixel(x, y, PixelLerp(p1, p2, clampedFactor));
+                        result(x, y) = PixelLerp(baseImg(x, y), otherImage(x, y), clampedFactor);
                     }
                 }
         

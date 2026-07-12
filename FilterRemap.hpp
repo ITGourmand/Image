@@ -8,6 +8,7 @@
 #include "Pixel.hpp"
 
 namespace gd {
+
     struct ColorRamp {
         std::optional<Pixel> dark;
         std::optional<Pixel> mid;
@@ -21,12 +22,9 @@ namespace gd {
         std::vector<Pixel> stabilizers;
     };
 
-    using ColorMapping = std::unordered_map<Pixel, Pixel>;
-}
-
-namespace gd {
     namespace Filters {
-        Filter PaletteRemap(const ColorMapping& rules, float const maxHUE = 360.0f);
+        Filter ColorRemap(const Pixel& srcColor, const Pixel& tgtColor, float tolerance = 45.0f);
+        Filter PaletteRemap(const ColorMapping& palette, float tolerance = 45.0f);
         Filter LabelRemap(const PaletteLabel& source, const PaletteLabel& target, float maxHUE = 360.0f);
     }
 }

@@ -1,21 +1,26 @@
 #include "Pixel.hpp"
+#include "Utils.hpp"
 
 namespace gd {
+
+    // ── Constructeurs depuis espaces colorimétriques ─────────────────────────
 
     Pixel::Pixel(const HSL& hsl, uint8_t alpha) {
         float c = (1.0f - std::abs(2.0f * hsl.l - 1.0f)) * hsl.s;
         float x = c * (1.0f - std::abs(std::fmod(hsl.h / 60.0f, 2.0f) - 1.0f));
         float m = hsl.l - c / 2.0f;
-        float fr = 0, fg = 0, fb = 0;
-        if (hsl.h >= 0.0f && hsl.h < 60.0f)      { fr = c; fg = x; fb = 0; }
-        else if (hsl.h >= 60.0f && hsl.h < 120.0f) { fr = x; fg = c; fb = 0; }
-        else if (hsl.h >= 120.0f && hsl.h < 180.0f){ fr = 0; fg = c; fb = x; }
-        else if (hsl.h >= 180.0f && hsl.h < 240.0f){ fr = 0; fg = x; fb = c; }
-        else if (hsl.h >= 240.0f && hsl.h < 300.0f){ fr = x; fg = 0; fb = c; }
-        else if (hsl.h >= 300.0f && hsl.h <= 360.0f){ fr = c; fg = 0; fb = x; }
-        r = (uint8_t)(std::clamp(fr + m, 0.0f, 1.0f) * 255.0f);
-        g = (uint8_t)(std::clamp(fg + m, 0.0f, 1.0f) * 255.0f);
-        b = (uint8_t)(std::clamp(fb + m, 0.0f, 1.0f) * 255.0f);
+        Utils::hueToRGB(hsl.h, c, x, m, r, g, b);
+        a = alpha;
+    }
+
+    Pixel::Pixel(const HSV& hsv, uint8_t alpha) {
+        float h_mod = std::fmod(hsv.h, 360.0f);
+        if (h_mod < 0.0f) h_mod += 360.0f;
+
+        float c = hsv.v * hsv.s;
+        float x = c * (1.0f - std::abs(std::fmod(h_mod / 60.0f, 2.0f) - 1.0f));
+        float m = hsv.v - c;
+        Utils::hueToRGB(h_mod, c, x, m, r, g, b);
         a = alpha;
     }
 
@@ -32,9 +37,9 @@ namespace gd {
         auto toSRGB = [](float linear) {
             return (linear <= 0.0031308f) ? (12.92f * linear) : (1.055f * std::pow(linear, 1.0f / 2.4f) - 0.055f);
         };
-        r = (uint8_t)(std::clamp(toSRGB(fr), 0.0f, 1.0f) * 255.0f);
-        g = (uint8_t)(std::clamp(toSRGB(fg), 0.0f, 1.0f) * 255.0f);
-        b = (uint8_t)(std::clamp(toSRGB(fb), 0.0f, 1.0f) * 255.0f);
+        r = static_cast<uint8_t>(std::roundf(std::clamp(toSRGB(fr), 0.0f, 1.0f) * 255.0f));
+        g = static_cast<uint8_t>(std::roundf(std::clamp(toSRGB(fg), 0.0f, 1.0f) * 255.0f));
+        b = static_cast<uint8_t>(std::roundf(std::clamp(toSRGB(fb), 0.0f, 1.0f) * 255.0f));
         a = alpha;
     }
 
@@ -55,42 +60,38 @@ namespace gd {
             r = hexToUint8(hex[0], hex[1]);
             g = hexToUint8(hex[2], hex[3]);
             b = hexToUint8(hex[4], hex[5]);
-            a = 255;
-            if (hex.length() == 8) {
-                a = hexToUint8(hex[6], hex[7]);
-            }
+            a = (hex.length() == 8) ? hexToUint8(hex[6], hex[7]) : 255;
         }
     }
 
+    // ── Conversions ─────────────────────────────────────────────────────────
+
     uint32_t Pixel::ToABGR() const {
-        return (uint32_t(a) << 24) | (uint32_t(b) << 16) | (uint32_t(g) << 8) | (uint32_t(r));
+        return (uint32_t(a) << 24) | (uint32_t(b) << 16) | (uint32_t(g) << 8) | uint32_t(r);
     }
+
     uint32_t Pixel::ToRGBA() const {
-        return (uint32_t(r) << 24) | (uint32_t(g) << 16) | (uint32_t(b) << 8) | (uint32_t(a));
+        return (uint32_t(r) << 24) | (uint32_t(g) << 16) | (uint32_t(b) << 8) | uint32_t(a);
     }
 
     HSL Pixel::toHSL() const {
-        float fr = r * INV_255;
-        float fg = g * INV_255;
-        float fb = b * INV_255;
+        float fr = r * INV_255, fg = g * INV_255, fb = b * INV_255;
         float cmax = std::max({fr, fg, fb});
         float cmin = std::min({fr, fg, fb});
         float delta = cmax - cmin;
         float l = (cmax + cmin) / 2.0f;
         float divisor = 1.0f - std::abs(2.0f * l - 1.0f);
         float s = (delta == 0.0f || divisor <= 0.0001f) ? 0.0f : delta / divisor;
-        float h = 0.0f;
-        if (delta != 0.0f) {
-            if (cmax == fr) {
-                h = 60.0f * std::fmod(((fg - fb) / delta), 6.0f);
-            } else if (cmax == fg) {
-                h = 60.0f * (((fb - fr) / delta) + 2.0f);
-            } else {
-                h = 60.0f * (((fr - fg) / delta) + 4.0f);
-            }
-        }
-        if (h < 0.0f) h += 360.0f;
-        return {h, s, l};
+        return {Utils::computeHue(fr, fg, fb, cmax, delta), s, l};
+    }
+
+    HSV Pixel::toHSV() const {
+        float fr = r * INV_255, fg = g * INV_255, fb = b * INV_255;
+        float cmax = std::max({fr, fg, fb});
+        float cmin = std::min({fr, fg, fb});
+        float delta = cmax - cmin;
+        float s = (cmax == 0.0f) ? 0.0f : delta / cmax;
+        return {Utils::computeHue(fr, fg, fb, cmax, delta), s, cmax};
     }
 
     Lab Pixel::toOklab() const {
@@ -113,17 +114,12 @@ namespace gd {
 
     std::string Pixel::toHex(bool includeAlpha) const {
         const char hexChars[] = "0123456789ABCDEF";
-        std::string res = "#000000";
-        if (includeAlpha) res = "#00000000";
-        res[1] = hexChars[(r >> 4) & 0x0F];
-        res[2] = hexChars[r & 0x0F];
-        res[3] = hexChars[(g >> 4) & 0x0F];
-        res[4] = hexChars[g & 0x0F];
-        res[5] = hexChars[(b >> 4) & 0x0F];
-        res[6] = hexChars[b & 0x0F];
+        std::string res = includeAlpha ? "#00000000" : "#000000";
+        res[1] = hexChars[(r >> 4) & 0x0F]; res[2] = hexChars[r & 0x0F];
+        res[3] = hexChars[(g >> 4) & 0x0F]; res[4] = hexChars[g & 0x0F];
+        res[5] = hexChars[(b >> 4) & 0x0F]; res[6] = hexChars[b & 0x0F];
         if (includeAlpha) {
-            res[7] = hexChars[(a >> 4) & 0x0F];
-            res[8] = hexChars[a & 0x0F];
+            res[7] = hexChars[(a >> 4) & 0x0F]; res[8] = hexChars[a & 0x0F];
         }
         return res;
     }
@@ -137,11 +133,13 @@ namespace gd {
         return dL * dL + da * da + db * db;
     }
 
+    // ── Opérateurs arithmétiques ────────────────────────────────────────────
+
     Pixel Pixel::operator*(const float i) const {
         return Pixel(
-            (uint8_t)std::clamp(float(r) * i, 0.0f, 255.0f),
-            (uint8_t)std::clamp(float(g) * i, 0.0f, 255.0f),
-            (uint8_t)std::clamp(float(b) * i, 0.0f, 255.0f),
+            static_cast<uint8_t>(std::clamp(float(r) * i, 0.0f, 255.0f)),
+            static_cast<uint8_t>(std::clamp(float(g) * i, 0.0f, 255.0f)),
+            static_cast<uint8_t>(std::clamp(float(b) * i, 0.0f, 255.0f)),
             a
         );
     }
@@ -149,9 +147,9 @@ namespace gd {
     Pixel Pixel::operator/(const float i) const {
         if (i == 0.0f) return Pixel(0, 0, 0, a);
         return Pixel(
-            (uint8_t)std::clamp(float(r) / i, 0.0f, 255.0f),
-            (uint8_t)std::clamp(float(g) / i, 0.0f, 255.0f),
-            (uint8_t)std::clamp(float(b) / i, 0.0f, 255.0f),
+            static_cast<uint8_t>(std::clamp(float(r) / i, 0.0f, 255.0f)),
+            static_cast<uint8_t>(std::clamp(float(g) / i, 0.0f, 255.0f)),
+            static_cast<uint8_t>(std::clamp(float(b) / i, 0.0f, 255.0f)),
             a
         );
     }
@@ -184,6 +182,8 @@ namespace gd {
         return os;
     }
 
+    // ── Fonctions utilitaires de construction ───────────────────────────────
+
     Pixel PixelF(float red, float green, float blue, float alpha) {
         return Pixel(uint8_t(red * 255.0f), uint8_t(green * 255.0f), uint8_t(blue * 255.0f), uint8_t(alpha * 255.0f));
     }
@@ -192,26 +192,35 @@ namespace gd {
         return Pixel(HSL{h, s, l}, uint8_t(alpha * 255.0f));
     }
 
+    Pixel PixelHSV(float h, float s, float v, float alpha) {
+        return Pixel(HSV{h, s, v}, uint8_t(alpha * 255.0f));
+    }
+
     Pixel PixelLab(float L, float a, float b, float alpha) {
         return Pixel(Lab{L, a, b}, uint8_t(alpha * 255.0f));
     }
 
     Pixel PixelLerp(const gd::Pixel& p1, const gd::Pixel& p2, float t) {
-        const float clampedT = std::clamp(t, 0.0f, 1.0f);
+        const float ct = std::clamp(t, 0.0f, 1.0f);
+        return Pixel(
+            static_cast<uint8_t>(std::roundf(std::clamp(float(p1.r) + float(p2.r - p1.r) * ct, 0.0f, 255.0f))),
+            static_cast<uint8_t>(std::roundf(std::clamp(float(p1.g) + float(p2.g - p1.g) * ct, 0.0f, 255.0f))),
+            static_cast<uint8_t>(std::roundf(std::clamp(float(p1.b) + float(p2.b - p1.b) * ct, 0.0f, 255.0f))),
+            static_cast<uint8_t>(std::roundf(std::clamp(float(p1.a) + float(p2.a - p1.a) * ct, 0.0f, 255.0f)))
+        );
+    }
 
-        uint8_t r = 0;
-        uint8_t g = 0;
-        uint8_t b = 0;
+    Pixel PixelPaintLerp(const gd::Pixel& p1, const gd::Pixel& p2, float t) {
+        const float ct = std::clamp(t, 0.0f, 1.0f);
 
-        mixbox_lerp(p1.r, p1.g, p1.b,
-                    p2.r, p2.g, p2.b,
-                    clampedT, 
-                    &r, &g, &b);
+        uint8_t r = 0, g = 0, b = 0;
+        mixbox_lerp(p1.r, p1.g, p1.b, p2.r, p2.g, p2.b, ct, &r, &g, &b);
 
-        uint8_t a = static_cast<uint8_t>(p1.a * (1.0f - clampedT) + p2.a * clampedT);
-
+        uint8_t a = static_cast<uint8_t>(p1.a * (1.0f - ct) + p2.a * ct);
         return Pixel(r, g, b, a);
     }
+
+    // ── Constantes de couleur ───────────────────────────────────────────────
 
     const Pixel GREY(192, 192, 192), DARK_GREY(128, 128, 128), VERY_DARK_GREY(64, 64, 64);
     const Pixel RED(255, 0, 0), DARK_RED(128, 0, 0), VERY_DARK_RED(64, 0, 0);

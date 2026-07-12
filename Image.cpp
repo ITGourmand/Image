@@ -33,9 +33,10 @@ namespace gd {
     }
 
     Image::Image(uint32_t width, uint32_t height, const Pixel* pixelArray)
-        : m_width(width), m_height(height)
     {
         if (pixelArray && width > 0 && height > 0) {
+            m_width = width;
+            m_height = height;
             m_pixels.assign(pixelArray, pixelArray + (width * height));
         }
     }

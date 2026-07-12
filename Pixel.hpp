@@ -21,6 +21,10 @@ namespace gd {
         float h, s, l;
     };
 
+    struct HSV {
+        float h, s, v;
+    };
+
     struct Lab {
         float L, a, b;
     };
@@ -42,6 +46,7 @@ namespace gd {
         constexpr Pixel(uint32_t p) { n = p; }
         
         Pixel(const HSL &hsl, uint8_t alpha = 255);
+        Pixel(const HSV &hsv, uint8_t alpha = 255);
         Pixel(const Lab &c, uint8_t alpha = 255);
         Pixel(std::string_view hex);
 
@@ -50,6 +55,7 @@ namespace gd {
         uint32_t ToABGR() const;
         uint32_t ToRGBA() const;
         HSL toHSL() const;
+        HSV toHSV() const;
         Lab toOklab() const;
         std::string toHex(bool includeAlpha = false) const;
         float getDeltaEsq(const Pixel &other) const;
@@ -80,8 +86,11 @@ namespace gd {
 
     Pixel PixelF(float red, float green, float blue, float alpha = 1.0f);
     Pixel PixelHSL(float h, float s, float l, float alpha = 1.0f);
+    Pixel PixelHSV(float h, float s, float v, float alpha = 1.0f);
     Pixel PixelLab(float L, float a, float b, float alpha = 1.0f);
+
     Pixel PixelLerp(const gd::Pixel &p1, const gd::Pixel &p2, float t);
+    Pixel PixelPaintLerp(const gd::Pixel &p1, const gd::Pixel &p2, float t);
 
     extern const Pixel GREY, DARK_GREY, VERY_DARK_GREY;
     extern const Pixel RED, DARK_RED, VERY_DARK_RED;
